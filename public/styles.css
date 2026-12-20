@@ -1,0 +1,150 @@
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root {
+  --bg:#E8E0D0; --fg:#2A2520; --surface:#EFE9DC; --accent:#8B1A1A;
+  --accent-hover:#A02020; --accent-active:#6B1212; --muted:#DDD5C5;
+  --muted-fg:#7A7068; --success:#3A6B3A; --warning:#8B6B1A;
+  --mono:"JetBrains Mono", monospace;
+  --line:1px solid var(--muted);
+}
+* { box-sizing:border-box; min-width:0 }
+[hidden], .notice:empty { display:none }
+body {
+  margin:0; background:var(--bg); color:var(--fg);
+  font:400 .9375rem/1.6 "Plus Jakarta Sans", sans-serif;
+  -webkit-font-smoothing:antialiased; overflow-wrap:anywhere;
+}
+body::before, body::after { content:""; position:fixed; inset:0; pointer-events:none }
+body::before {
+  background-image:linear-gradient(to right, rgba(191,182,166,0.1) 1px, transparent 1px);
+  background-size:8.333333% 100%;
+}
+body::after {
+  opacity:.04; z-index:99;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+::selection { color:white; background:var(--accent) }
+main {
+  position:relative; max-width:80rem; margin:auto; min-height:100vh;
+  border-inline:var(--line); padding:3rem; display:flex; flex-direction:column; gap:2rem;
+}
+@keyframes reveal { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
+.auth, header, #view, dialog[open], .toast { animation:reveal 225ms cubic-bezier(.22,1,.36,1) }
+h1,h2,h3,p,pre { margin:0 }
+h1 { font-size:clamp(2rem,6vw,3rem); letter-spacing:-.03em; line-height:1.05; margin-top:.5rem }
+h2 { font-size:1.5rem; letter-spacing:-.02em; line-height:1.2 }
+h3 { font-size:1rem }
+.museum-label, label, button, summary, th, legend, .toast {
+  font:600 .75rem/1.5 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted-fg);
+}
+small, footer, time, .pill { font:400 .6875rem/1.5 var(--mono); color:var(--muted-fg) }
+footer { text-transform:uppercase; letter-spacing:.08em; border-top:var(--line); padding-top:1rem; margin-top:auto }
+code,.mono,pre,textarea { font-family:var(--mono) }
+pre { padding:1rem; background:var(--bg); border-radius:6px; white-space:pre-wrap; max-height:45vh; overflow:auto; font-size:.8125rem }
+summary,button,select,input[type=checkbox] { cursor:pointer }
+summary { padding:.75rem 0 }
+button {
+  color:var(--bg); background:var(--accent); border:1px solid var(--accent);
+  border-radius:4px; padding:.5rem 1rem; transition:150ms;
+}
+button:hover { background:var(--accent-hover); border-color:var(--accent-hover) }
+button:active { background:var(--accent-active) }
+button:disabled { opacity:.55; cursor:not-allowed }
+.ghost { color:var(--fg); background:transparent; border:var(--line) }
+.ghost:hover { background:transparent; color:var(--accent); border-color:var(--accent) }
+.sm { font-size:.625rem; padding:.25rem .5rem; letter-spacing:.05em }
+.lg { font-size:.875rem; padding:1rem 2rem; letter-spacing:.2em }
+:focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+label { display:grid; gap:.375rem }
+input,select,textarea {
+  color:var(--fg); width:100%; font:400 .875rem/1.55 "Plus Jakarta Sans",sans-serif;
+  border:var(--line); border-radius:6px; padding:.6rem .75rem; background:var(--surface);
+}
+textarea { font-family:var(--mono); resize:vertical }
+input:focus,select:focus,textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 2px rgba(139,26,26,.3) }
+input[type=checkbox] { width:1rem; height:1rem; margin:0; accent-color:var(--accent) }
+.check { display:flex; align-items:center; gap:.65rem; cursor:pointer; padding:.25rem 0 }
+fieldset { border:var(--line); border-radius:6px; padding:1rem }
+.stack, form, #view { display:flex; flex-direction:column; gap:1.25rem }
+.row, .split, header, footer { display:flex; align-items:center; flex-wrap:wrap; gap:.75rem }
+.split, header, footer { justify-content:space-between }
+.row label { flex:1 1 12rem }
+.grid, .metrics, .columns { display:grid; gap:1.5rem; grid-template-columns:repeat(auto-fit,minmax(min(19rem,100%),1fr)) }
+.metrics { grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr)); gap:1rem }
+.columns { grid-template-columns:repeat(auto-fit,minmax(min(26rem,100%),1fr)); align-items:start }
+.card, dialog, .auth form { background:var(--surface); border:var(--line); border-radius:6px; padding:1.5rem }
+.card { transition:transform 225ms cubic-bezier(.65,0,.35,1), border-color 225ms cubic-bezier(.65,0,.35,1) }
+@media (hover:hover) { .card:hover { border-color:var(--accent); transform:translateY(-2px) } }
+.auth { width:min(100%,28rem); margin:auto }
+.auth h1 { font-size:clamp(1.65rem,8vw,3rem); margin-bottom:3rem }
+.auth form { position:relative; border-color:var(--fg); padding:2.5rem; gap:2rem }
+.auth form::after { content:"HELA / AUTH_MODULE"; position:absolute; bottom:.5rem; right:.75rem; font:.5625rem var(--mono); letter-spacing:.14em; color:var(--muted-fg) }
+.auth button { padding:1.5rem .5rem; font-size:.6875rem; letter-spacing:.35em }
+.auth svg { vertical-align:-1px; margin-right:.5rem }
+nav { display:flex; flex-wrap:wrap; gap:.5rem 1.5rem; border-bottom:2px solid var(--muted) }
+nav button { color:var(--fg); background:transparent; border:none; border-bottom:3px solid transparent; border-radius:0; padding:.75rem 0; margin-bottom:-2px }
+nav button:hover, nav button[aria-current] { color:var(--accent); border-color:var(--accent); background:transparent }
+.pill { display:inline-block; padding:.2rem .5rem; border:1px solid currentColor; border-radius:4px; text-transform:uppercase; font-weight:600 }
+.ok { color:var(--success) }
+.warn { color:var(--warning) }
+.bad { color:var(--accent) }
+.value { display:block; margin-top:.75rem; font-size:1.4rem; line-height:1.2; letter-spacing:-.025em }
+.rule { border-bottom:var(--line); padding-bottom:1rem }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:.75rem }
+.stats strong { display:block; font-size:1.4rem }
+.stats small { text-transform:uppercase }
+.notice, .secret { border:1px solid var(--accent); border-radius:6px; padding:1rem; color:var(--accent); font-weight:700 }
+.secret pre { user-select:all; color:var(--fg); font-weight:400 }
+.empty { text-align:center; padding:2rem; border:1px dashed var(--muted-fg) }
+.tool { text-align:left; color:var(--fg); padding:1rem 0; width:100%; border:0; border-bottom:var(--line); background:transparent; text-transform:none; letter-spacing:normal; font-size:.875rem }
+.tool:hover { background:transparent; color:var(--accent) }
+.tool .description { display:block; font:400 .875rem/1.6 "Plus Jakarta Sans",sans-serif; margin-top:.5rem }
+.scroll { overflow:auto; max-height:65vh }
+table { width:100%; border-collapse:collapse; font-size:.8125rem }
+th,td { text-align:left; padding:.875rem .5rem; border-bottom:var(--line); min-width:6rem }
+.event { font:400 .75rem/1.65 var(--mono); padding:.7rem 0; border-bottom:var(--line) }
+.event time { margin-right:1rem }
+dialog { color:var(--fg); width:min(42rem,92vw); max-height:90dvh; border-radius:12px; box-shadow:0 8px 24px #2a252029 }
+dialog::backdrop { background:#2a252033; backdrop-filter:blur(4px) }
+#toasts { position:fixed; bottom:1.5rem; right:1.5rem; max-width:min(24rem,85vw); pointer-events:none }
+.toast { background:var(--fg); color:var(--bg); border-radius:6px; padding:.75rem 1rem; margin-top:.5rem }
+@media (max-width:640px) {
+  main { padding:1.5rem }
+  .auth form { padding:2rem 1.25rem }
+  nav { gap:.25rem 1rem }
+  input,select,textarea { font-size:1rem }
+  .sm { min-height:2.25rem }
+  .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem }
+  .metrics .card { padding:1rem }
+  .value { font-size:1rem }
+}
+@media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important } }
