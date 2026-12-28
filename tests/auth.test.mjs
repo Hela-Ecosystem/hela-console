@@ -77,6 +77,11 @@ test("TOTP is required once enabled and codes are single use", async (t) => {
   const app = await startConsole(t);
   const setup = await app.setup({ enableTotp: true });
   const { secret, otpauthUrl } = setup.json.totp;
+  const confirm = (code) => app.call("POST", "/api/settings/totp/confirm", { session: setup.session, body: { code } });
+  assert.equal((await app.call("GET", "/api/auth/session")).json.totpEnabled, false, "not on before a code is proven");
+  assert.equal((await app.call("POST", "/api/auth/login", { body: { password: PASSWORD } })).status, 200);
+  assert.equal((await confirm("12345")).status, 400);
+  assert.equal((await confirm(totpCode(secret, currentStep() - 1))).status, 200);
   assert.equal(otpauthUrl, `otpauth://totp/HeLa%20Console:admin?secret=${secret}&issuer=HeLa%20Console`);
 
   const attempt = (totp) => app.call("POST", "/api/auth/login", { body: { password: PASSWORD, totp } });
@@ -107,6 +112,8 @@ test("password change, TOTP settings and logout", async (t) => {
   assert.equal((await totp("wrong password!", true)).status, 401);
   assert.ok((await totp("another long secret", true)).json.totp.secret);
   assert.equal((await totp("another long secret", false)).json.totpEnabled, false);
+  const orphan = await app.call("POST", "/api/settings/totp/confirm", { session, body: { code: "000000" } });
+  assert.equal(orphan.status, 400, "disabling also drops the pending secret");
 
   const logout = await app.call("POST", "/api/auth/logout", { session });
   assert.equal(logout.status, 200);

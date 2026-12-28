@@ -6,7 +6,9 @@ import { generateTotpSecret, matchTotp, otpauthUrl } from "./totp.js";
 export const MIN_PASSWORD_LENGTH = 12;
 export const MAX_PASSWORD_LENGTH = 1024;
 
-const SCRYPT = { N: 16384, r: 8, p: 1, keyLength: 64, saltLength: 16 };
+// OWASP scrypt profile; hashes record their own parameters, so older ones keep verifying.
+const SCRYPT = { N: 32768, r: 8, p: 3, keyLength: 64, saltLength: 16 };
+const SCRYPT_MAXMEM = 64 * 1024 * 1024;
 const IDLE_MS = 8 * 60 * 60 * 1000;
 const ABSOLUTE_MS = 24 * 60 * 60 * 1000;
 const ATTEMPT_WINDOW_MS = 60 * 1000;
@@ -52,7 +54,7 @@ export function safeEqual(a: string, b: string): boolean {
 function hashPassword(password: string): string {
   const { N, r, p, keyLength, saltLength } = SCRYPT;
   const salt = randomBytes(saltLength);
-  const key = scryptSync(password, salt, keyLength, { N, r, p });
+  const key = scryptSync(password, salt, keyLength, { N, r, p, maxmem: SCRYPT_MAXMEM });
   return ["scrypt", N, r, p, salt.toString("base64url"), key.toString("base64url")].join("$");
 }
 
@@ -64,6 +66,7 @@ function verifyHash(password: string, stored: string): boolean {
     N: Number(N),
     r: Number(r),
     p: Number(p),
+    maxmem: SCRYPT_MAXMEM,
   });
   return timingSafeEqual(actual, expected);
 }
@@ -117,6 +120,8 @@ export class Auth {
   private state: ConsoleState;
   private bootstrapToken?: string;
   private lastTotpStep = 0;
+  /** An enrolled secret waits here until a code proves the authenticator has it. */
+  private pendingTotpSecret?: string;
 
   constructor(stateDir: string, announce: (line: string) => void) {
     mkdirSync(stateDir, { recursive: true, mode: 0o700 });
@@ -153,11 +158,10 @@ export class Auth {
 
   setup(password: string, enableTotp: boolean): TotpEnrollment | undefined {
     this.state.passwordHash = hashPassword(password);
-    const enrollment = enableTotp ? this.enrollTotp() : undefined;
     this.save();
     this.bootstrapToken = undefined;
     rmSync(this.bootstrapPath, { force: true });
-    return enrollment;
+    return enableTotp ? this.enrollTotp() : undefined;
   }
 
   verifyPassword(password: string): boolean {
@@ -183,15 +187,23 @@ export class Auth {
   }
 
   setTotp(enable: boolean): TotpEnrollment | undefined {
-    let enrollment: TotpEnrollment | undefined;
-    if (enable) {
-      enrollment = this.enrollTotp();
-    } else {
-      this.state.totpEnabled = false;
-      delete this.state.totpSecret;
-    }
+    if (enable) return this.enrollTotp();
+    this.pendingTotpSecret = undefined;
+    this.state.totpEnabled = false;
+    delete this.state.totpSecret;
     this.save();
-    return enrollment;
+    return undefined;
+  }
+
+  confirmTotp(code: string): boolean {
+    const step = this.pendingTotpSecret ? matchTotp(this.pendingTotpSecret, code) : null;
+    if (step === null) return false;
+    this.state.totpSecret = this.pendingTotpSecret;
+    this.state.totpEnabled = true;
+    this.pendingTotpSecret = undefined;
+    this.lastTotpStep = step;
+    this.save();
+    return true;
   }
 
   createSession(previousSid?: string): { sid: string; session: Session } {
@@ -210,7 +222,8 @@ export class Auth {
     return { sid, session };
   }
 
-  getSession(sid: string | undefined): Session | undefined {
+  /** `touch: false` reads the session without extending its idle limit (background polling). */
+  getSession(sid: string | undefined, touch = true): Session | undefined {
     if (!sid) return undefined;
     const key = this.keyOf(sid);
     const session = this.sessions.get(key);
@@ -220,8 +233,10 @@ export class Auth {
       this.destroy(key);
       return undefined;
     }
-    session.lastSeenAt = now;
-    session.idleExpiresAt = now + IDLE_MS;
+    if (touch) {
+      session.lastSeenAt = now;
+      session.idleExpiresAt = now + IDLE_MS;
+    }
     return session;
   }
 
@@ -254,9 +269,7 @@ export class Auth {
 
   private enrollTotp(): TotpEnrollment {
     const secret = generateTotpSecret();
-    this.state.totpSecret = secret;
-    this.state.totpEnabled = true;
-    this.lastTotpStep = 0;
+    this.pendingTotpSecret = secret;
     return { secret, otpauthUrl: otpauthUrl(secret) };
   }
 

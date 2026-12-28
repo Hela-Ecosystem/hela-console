@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- Redesigned UI on the hela.my.id tokens: numbered sidebar, sticky top bar, hash routing, Ctrl+K command palette, micro-animations (off under reduced motion), EN/ID interface labels.
+- Overview updates in place (no 5 s redraw) with a call sparkline and cell start/restart. Playground builds a form from the tool's input schema and keeps a session history. Logs filter, pause and reconnect. Tokens can be rotated, and snippets cover generic MCP JSON, Claude Code and Codex.
+- TOTP turns on only after a code is verified, with a locally generated QR code.
+
+### Fixed
+- The "read-only" preset now creates a read-only token (needs a runtime with `readOnly` support; older runtimes are refused).
+- Custom scope checkboxes showed for every preset; dialog errors appeared behind the dialog; the audit and event lists asked for no limit.
+- Login rate limiting used the client-controlled first `X-Forwarded-For` entry.
+- Background polling no longer keeps a session alive forever. CI ran on a branch that does not exist.
+
+### Added
+- `HELA_CONSOLE_MCP_URL`, `GET /healthz`.
+
 ## [0.1.0] - 2026-12-20
 
 Initial release.
