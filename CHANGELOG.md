@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.0] - 2026-12-28
 
 ### Changed
 - Redesigned UI on the hela.my.id tokens: numbered sidebar, sticky top bar, hash routing, Ctrl+K command palette, micro-animations (off under reduced motion), EN/ID interface labels.
