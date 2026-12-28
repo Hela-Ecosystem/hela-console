@@ -28,7 +28,9 @@ export function loadTools() {
     const tools = [];
     let cursor = "";
     do {
-      const data = await api(`${admin}/catalog?limit=500&cursor=${encodeURIComponent(cursor)}`);
+      // Shared across screens, so leaving one must not abort it.
+      const data = await api(`${admin}/catalog?limit=500&cursor=${encodeURIComponent(cursor)}`,
+        { signal:new AbortController().signal });
       tools.push(...data.tools);
       cursor = data.nextCursor;
     } while (cursor);
@@ -74,11 +76,11 @@ function sparkline(svg, values) {
 }
 
 export function overview(view, _params, { statusInfo }) {
-  view.innerHTML = `${screenTitle("Overview", '<span class="label">Auto sync / 5s</span>')}
+  view.innerHTML = `${screenTitle("Overview", `<span class="label">${t("Auto sync / 5s")}</span>`)}
     <div class="metrics">${[["version", "Version"], ["ready", "Readiness"], ["running", "Cells running"],
       ["uptime", "Uptime"], ["transport", "Transport / Auth"]].map(([id, label]) =>
-      `<article class="card"><span class="label">${label}</span><strong class="value" data-metric="${id}"></strong></article>`).join("")}
-      <article class="card"><span class="label">Calls / 5s</span>
+      `<article class="card"><span class="label">${t(label)}</span><strong class="value" data-metric="${id}"></strong></article>`).join("")}
+      <article class="card"><span class="label">${t("Calls / 5s")}</span>
         <svg class="spark" viewBox="0 0 290 40" preserveAspectRatio="none" role="img" aria-label="Tool calls per sync"><polyline points=""/></svg></article></div>
     <section class="stack"><h2>${t("Cells")}</h2><div class="grid cells">${skeleton(3)}</div></section>
     <section class="card stack"><h2>${t("Recent events")}</h2><div class="events" id="recent">${skeleton(4)}</div></section>`;
@@ -90,7 +92,7 @@ export function overview(view, _params, { statusInfo }) {
     const element = document.createElement("article");
     element.className = "card stack cell";
     element.innerHTML = `<div class="split"><h3 class="mono">${esc(cell.id)}</h3><span class="pill" data-field="state"></span></div>
-      <div class="stats">${CELL_STATS.map(([id, label]) => `<div><small>${label}</small><strong data-field="${id}"></strong></div>`).join("")}</div>
+      <div class="stats">${CELL_STATS.map(([id, label]) => `<div><small>${t(label)}</small><strong data-field="${id}"></strong></div>`).join("")}</div>
       <div class="split"><small data-field="tools"></small><button type="button" class="ghost sm" data-cell="${esc(cell.id)}"></button></div>`;
     return element;
   }
@@ -159,7 +161,7 @@ export function overview(view, _params, { statusInfo }) {
 
 export function catalog(view) {
   view.innerHTML = `${screenTitle("Tool catalog", '<span class="label" id="count"></span>')}
-    <label>${t("Search tools")}<input type="search" id="query" placeholder="Name or description"></label>
+    <label>${t("Search tools")}<input type="search" id="query" placeholder="${t("Name or description")}"></label>
     <div class="chips" role="group" aria-label="Cell"></div>
     <section class="card"><div id="tools">${skeleton(6)}</div><button type="button" class="ghost" id="more" hidden>${t("Load more")}</button></section>`;
   const query = $("#query", view), chips = $(".chips", view), list = $("#tools", view), more = $("#more", view);
@@ -250,10 +252,10 @@ export function playground(view, params) {
         <button type="button" data-mode="form" aria-pressed="true">Form</button>
         <button type="button" data-mode="json" aria-pressed="false">JSON</button></div>
       <div id="fields" class="stack"></div>
-      <label id="raw" hidden>JSON arguments<textarea id="args" spellcheck="false" rows="12">{}</textarea></label>
+      <label id="raw" hidden>${t("JSON arguments")}<textarea id="args" spellcheck="false" rows="12">{}</textarea></label>
       <button type="submit">${t("Invoke")}</button></form>
     <div class="stack"><section class="card stack"><div class="split"><h2>${t("Result")}</h2><small id="took"></small></div>
-      <div id="result" aria-live="polite"><span class="label">Signal dormant</span></div></section>
+      <div id="result" aria-live="polite"><span class="label">${t("Signal dormant")}</span></div></section>
       <section class="card stack"><h2>${t("History")}</h2><div id="past"></div></section></div></div>`;
   const form = $("form", view), tool = $("#tool", view), args = $("#args", view), raw = $("#raw", view);
   const fields = $("#fields", view), pipe = $("#pipe", view), result = $("#result", view);
@@ -346,25 +348,26 @@ export function playground(view, params) {
       throw new Error("Provide a tool name and a JSON object.");
     }
     result.innerHTML = skeleton(4);
-    const started = performance.now();
+    let started = performance.now();
     let ok = false;
     try {
       let response;
       try { response = await api(`${admin}/invoke`, { body }); }
       catch (error) {
         if (error.status !== 409 || !error.confirm) throw error;
-        if (!await confirmAction("Confirm invocation", `<p>This tool can change things.</p>${block(body)}`)) {
-          result.textContent = "Invocation cancelled";
+        if (!await confirmAction("Confirm invocation", `<p>${t("This tool can change things.")}</p>${block(body)}`)) {
+          result.textContent = t("Invocation cancelled");
           return;
         }
+        started = performance.now();
         response = await api(`${admin}/invoke`, { body:{ ...body, confirm:true } });
       }
       ok = !(response.isError || response.result?.isError);
       const output = response.result?.content?.filter(item => item.type === "text").map(item => {
         try { return pretty(JSON.parse(item.text)); } catch { return item.text; }
       }).join("\n");
-      result.innerHTML = `<div class="split">${pill(ok ? "Success" : "Error", ok ? "ok" : "bad")}</div>
-        ${copyable("Output", output || response.result)}<details><summary>Raw JSON response</summary>${block(response)}</details>`;
+      result.innerHTML = `<div class="stack"><div class="row">${pill(ok ? "Success" : "Error", ok ? "ok" : "bad")}</div>
+        ${copyable("Output", output || response.result)}<details><summary>${t("Raw JSON response")}</summary>${block(response)}</details></div>`;
       wireCopy(result);
     } catch (error) {
       result.innerHTML = pill("Error", "bad");
@@ -395,7 +398,7 @@ function presets(ids) {
   const pick = names => names.map(name => `hela-${name}`).filter(id => ids.includes(id));
   return {
     "read-only":{ allowedCells:pick(["membrane", "genome", "enzyme"]), allowedRuntimeTools:RUNTIME_TOOLS.slice(0, 3), readOnly:true,
-      note:"Can look but not change. It can still read any file the runtime user can read." },
+      note:"Look but not change. It can still read any file the runtime user can read." },
     standard:{ allowedCells:pick(["membrane", "genome", "enzyme", "cytosol", "phenotype", "mitosis", "plastid"]),
       allowedRuntimeTools:RUNTIME_TOOLS.slice(0, 4), readOnly:false,
       note:"No shell cells, but it writes files as the runtime user, so treat it as host access." },
@@ -415,7 +418,7 @@ function snippets(url, token) {
 
 function reveal(token) {
   const url = state.session.mcpUrl || `${location.origin}/mcp`;
-  const element = modal("Client credentials", `<p class="bad">Copy now, it will not be shown again.</p>
+  const element = modal("Client credentials", `<p class="bad">${t("Copy now, it will not be shown again.")}</p>
     ${state.session.mcpUrl ? "" : '<p class="hint">The URL assumes a proxy serving /mcp on this host. Set HELA_CONSOLE_MCP_URL if yours differs.</p>'}
     ${snippets(url, token).map(([label, value]) => copyable(label, value)).join("")}
     <button type="button" data-done>${t("Done")}</button>`, { sticky:true });
@@ -453,8 +456,8 @@ async function createToken(refresh) {
     const chosen = known[preset.value];
     $("#custom", form).hidden = Boolean(chosen);
     $("#scope", form).textContent = chosen
-      ? `${chosen.note} ${chosen.allowedCells ? chosen.allowedCells.join(" · ") : ""}`
-      : "Pick cells and runtime tools. Limited tokens get only the read-only tools of hela-mitosis.";
+      ? `${t(chosen.note)} ${chosen.allowedCells ? chosen.allowedCells.join(" · ") : ""}`
+      : t("Pick cells and runtime tools. Limited tokens get only the read-only tools of hela-mitosis.");
   };
   preset.onchange();
   onSubmit(form, async data => {
@@ -472,17 +475,17 @@ async function createToken(refresh) {
 
 export function clients(view, params, { statusInfo }) {
   view.innerHTML = `${screenTitle("Client tokens", `<button type="button" id="create">${t("Create token")}</button>`)}
-    <p class="notice warning" id="open" hidden>Authentication is off on this runtime: anyone who reaches /mcp can use it, and tokens or revocation have no effect.</p>
+    <p class="notice warning" id="open" hidden>${t("Authentication is off on this runtime: anyone who reaches /mcp can use it, and tokens or revocation have no effect.")}</p>
     <section class="card scroll" id="tokens">${skeleton(4)}</section>`;
   const panel = $("#tokens", view);
   statusInfo().then(status => { $("#open", view).hidden = status.authEnabled; }).catch(error => report(error));
   async function refresh() {
     const { tokens } = await api(`${admin}/tokens`);
-    panel.innerHTML = tokens.length ? `<table><thead><tr>${["Label", "Key ID", "Scope", "Created", "Last used", "Status", "Action"].map(s => `<th>${s}</th>`).join("")}</tr></thead>
+    panel.innerHTML = tokens.length ? `<table><thead><tr>${["Label", "Key ID", "Scope", "Created", "Last used", "Status", "Action"].map(s => `<th>${t(s)}</th>`).join("")}</tr></thead>
       <tbody>${tokens.map((token, i) => `<tr><td>${esc(token.label)}</td><td class="mono">${esc(token.keyId.slice(0, 10))}</td>
-        <td>${token.readOnly ? pill("Read-only", "ok") : ""} ${token.allowedCells?.length ?? "All"} cells / ${token.allowedRuntimeTools?.length ?? "All"} runtime tools</td>
+        <td>${token.readOnly ? pill(t("Read-only"), "ok") : ""} ${token.allowedCells?.length ?? "All"} cells / ${token.allowedRuntimeTools?.length ?? "All"} runtime tools</td>
         <td>${esc(stamp(token.createdAt))}</td><td>${esc(stamp(token.lastUsedAt))}</td>
-        <td>${token.active ? pill("Active", "ok") : pill(token.revokedAt ? "Revoked" : "Expired", "bad")}</td>
+        <td>${token.active ? pill(t("Active"), "ok") : pill(t(token.revokedAt ? "Revoked" : "Expired"), "bad")}</td>
         <td>${token.active ? `<span class="row"><button type="button" class="ghost sm" data-rotate="${i}">${t("Rotate")}</button>
           <button type="button" class="ghost sm" data-revoke="${i}">${t("Revoke")}</button></span>` : "—"}</td></tr>`).join("")}</tbody></table>` : empty();
     const revoke = token => api(`${admin}/tokens/${encodeURIComponent(token.id)}`, { method:"DELETE" });
@@ -501,9 +504,11 @@ export function clients(view, params, { statusInfo }) {
         if (!await confirmAction("Rotate token?", `<p>Issue a new secret for ${esc(token.label)} and revoke the old one now?</p>`)) return;
         const secret = await issue({ label:token.label, allowedCells:token.allowedCells, allowedRuntimeTools:token.allowedRuntimeTools,
           readOnly:Boolean(token.readOnly), expiresAt:token.expiresAt });
-        await revoke(token);
+        // The new secret is shown even if revoking the old one fails, so it is never live and unknown.
+        const revoked = await revoke(token).then(() => null, error => error);
         reveal(secret);
         await refresh();
+        if (revoked) throw new Error(`The old token is still active: ${revoked.message}`);
       });
     });
   }
@@ -523,7 +528,7 @@ export function logs(view) {
         <button type="button" class="ghost sm" id="pause" aria-pressed="false">${t("Pause")}</button></div>
       <div class="events scroll" id="events">${skeleton(6)}</div></section>
     <section class="card stack"><h2>${t("Audit trail")}</h2>
-      <form><div class="row"><label>Token ID<input name="tokenId"></label><label>Cell<input name="cell"></label></div>
+      <form><div class="row"><label>${t("Token ID")}<input name="tokenId"></label><label>${t("Cell")}<input name="cell"></label></div>
         <button type="submit" class="ghost">${t("Filter")}</button></form>
       <div class="events scroll" id="audit">${skeleton(6)}</div></section></div>`;
   const events = $("#events", view), audit = $("#audit", view), stream = $("#stream", view);
@@ -596,7 +601,7 @@ export function updates(view, params) {
     <div class="stack" id="update" aria-live="polite"></div></section>`;
   const output = $("#update", view), check = $("#check", view), apply = $("#apply", view);
   async function run(install) {
-    if (install && !await confirmAction("Apply update?", "<p>Install the latest verified snapshot. A restart may interrupt runtime calls.</p>", { word:"APPLY" })) return;
+    if (install && !await confirmAction("Apply update?", `<p>${t("Install the latest verified snapshot. A restart may interrupt runtime calls.")}</p>`, { word:"APPLY" })) return;
     const other = install ? check : apply;
     other.disabled = true;
     output.innerHTML = skeleton(3);
@@ -606,10 +611,10 @@ export function updates(view, params) {
       const restart = !failed && (result?.restartRequired || result?.requiresRestart || /restart required|requires? (?:a )?restart/i.test(result?.message || result?.text || ""));
       const facts = [["Installed", result?.installedSnapshot], ["Latest", result?.latestSnapshot], ["Profile", result?.installedProfile],
         ["Changes", result?.changes?.length]].filter(([, value]) => value !== undefined);
-      output.innerHTML = `<div class="row">${pill(failed ? "Failed" : result?.available ? "Update available" : result?.status ?? "Done",
+      output.innerHTML = `<div class="row">${pill(t(failed ? "Failed" : result?.available ? "Update available" : result?.status ?? "Done"),
           failed ? "bad" : result?.available ? "warn" : "ok")}</div>
-        ${restart ? '<p class="notice">Restart required · Restart the runtime and reconnect clients.</p>' : ""}
-        <dl class="facts">${facts.map(([name, value]) => `<div><dt>${name}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
+        ${restart ? `<p class="notice">${t("Restart required · Restart the runtime and reconnect clients.")}</p>` : ""}
+        <dl class="facts">${facts.map(([name, value]) => `<div><dt>${t(name)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
         <details ${failed ? "open" : ""}><summary>Raw JSON response</summary>${block(result)}</details>`;
     } catch (error) {
       output.replaceChildren();
@@ -625,10 +630,10 @@ export function updates(view, params) {
 
 /** TOTP turns on only after a code from the authenticator is accepted. */
 export function enrollTotp(totp, done = () => {}) {
-  const element = modal("Authenticator setup", `<p>Scan the code, then enter the 6 digits it shows. TOTP stays off until then.</p>
+  const element = modal("Authenticator setup", `<p>${t("Scan the code, then enter the 6 digits it shows. TOTP stays off until then.")}</p>
     ${qrSvg(totp.otpauthUrl, "TOTP enrolment QR code")}
     ${copyable("TOTP secret", totp.secret)}
-    <form><label>Code<input class="mono" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required autofocus></label>
+    <form><label>${t("Code")}<input class="mono" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required autofocus></label>
     <button type="submit">${t("Confirm")}</button></form>`, { sticky:true });
   wireCopy(element);
   onSubmit($("form", element), async data => {
@@ -649,10 +654,10 @@ export function settings(view) {
       ${password("Current password", "currentPassword")}${password("New password", "newPassword", true)}${password("Confirm new password", "confirm", true)}
       <button type="submit">${t("Change password")}</button></form>
     <div class="stack">
-      <form class="card" id="totp"><div class="split"><h2>${t("Authenticator")}</h2>${pill(enabled ? "TOTP on" : "TOTP off", enabled ? "ok" : "")}</div>
-        ${password("Admin password", "password")}<button type="submit">${enabled ? "Disable" : "Enable"} TOTP</button></form>
+      <form class="card" id="totp"><div class="split"><h2>${t("Authenticator")}</h2>${pill(t(enabled ? "TOTP on" : "TOTP off"), enabled ? "ok" : "")}</div>
+        ${password("Admin password", "password")}<button type="submit">${t(enabled ? "Disable TOTP" : "Enable TOTP")}</button></form>
       <section class="card stack"><h2>${t("Sessions")}</h2>
-        <p>Sessions expire after 8 hours idle or 24 hours total. Changing your password signs out all other sessions. Restarting the console signs everyone out.</p></section></div></div>`;
+        <p>${t("Sessions expire after 8 hours idle or 24 hours total. Changing your password signs out all other sessions. Restarting the console signs everyone out.")}</p></section></div></div>`;
   const change = $("#password", view);
   onSubmit(change, async data => {
     const { currentPassword, newPassword, confirm } = Object.fromEntries(data);

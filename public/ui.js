@@ -22,6 +22,74 @@ const ID = {
   "Password changed":"Kata sandi diganti", "Authenticator":"Autentikator", "Sessions":"Sesi", "Language":"Bahasa",
   "Label":"Label", "Scope preset":"Preset akses", "Expiry (optional)":"Kedaluwarsa (opsional)",
   "Allowed cells":"Sel yang diizinkan", "Runtime tools":"Tool runtime", "Read-only tools only":"Hanya tool baca",
+  "Version":"Versi",
+  "Readiness":"Kesiapan",
+  "Cells running":"Sel aktif",
+  "Uptime":"Waktu aktif",
+  "Transport / Auth":"Transport / Autentikasi",
+  "Calls / 5s":"Panggilan / 5 dtk",
+  "Auto sync / 5s":"Sinkron otomatis / 5 dtk",
+  "Calls":"Panggilan",
+  "Failures":"Gagal",
+  "Restarts":"Restart",
+  "Avg ms":"Rata ms",
+  "Max ms":"Maks ms",
+  "Signal dormant":"Belum ada hasil",
+  "Output":"Keluaran",
+  "Raw JSON response":"Respons JSON mentah",
+  "JSON arguments":"Argumen JSON",
+  "Token ID":"ID token",
+  "Cell":"Sel",
+  "Key ID":"ID kunci",
+  "Scope":"Akses",
+  "Created":"Dibuat",
+  "Last used":"Terakhir dipakai",
+  "Status":"Status",
+  "Action":"Aksi",
+  "Active":"Aktif",
+  "Revoked":"Dicabut",
+  "Expired":"Kedaluwarsa",
+  "Read-only":"Hanya baca",
+  "Client credentials":"Kredensial klien",
+  "Copy now, it will not be shown again.":"Salin sekarang, tidak akan ditampilkan lagi.",
+  "Restart cell?":"Mulai ulang sel?",
+  "Revoke token?":"Cabut token?",
+  "Rotate token?":"Ganti token?",
+  "Apply update?":"Pasang pembaruan?",
+  "Confirm invocation":"Konfirmasi pemanggilan",
+  "This tool can change things.":"Tool ini bisa mengubah sesuatu.",
+  "Invocation cancelled":"Pemanggilan dibatalkan",
+  "Install the latest verified snapshot. A restart may interrupt runtime calls.":"Pasang snapshot terverifikasi terbaru. Restart bisa memutus panggilan yang berjalan.",
+  "Authentication is off on this runtime: anyone who reaches /mcp can use it, and tokens or revocation have no effect.":"Autentikasi mati di runtime ini: siapa pun yang menjangkau /mcp bisa memakainya, dan token atau pencabutan tidak berpengaruh.",
+  "Secure archive access":"Akses arsip aman",
+  "Archive initialization":"Inisialisasi arsip",
+  "Bootstrap token":"Token bootstrap",
+  "Authorize access":"Masuk",
+  "Initialize archive":"Inisialisasi",
+  "Set up TOTP":"Siapkan TOTP",
+  "Authenticator setup":"Pemasangan autentikator",
+  "Scan the code, then enter the 6 digits it shows. TOTP stays off until then.":"Pindai kodenya, lalu masukkan 6 digit yang muncul. TOTP belum aktif sebelum itu.",
+  "TOTP secret":"Rahasia TOTP",
+  "Code":"Kode",
+  "Enable TOTP":"Aktifkan TOTP",
+  "Disable TOTP":"Matikan TOTP",
+  "TOTP on":"TOTP aktif",
+  "TOTP off":"TOTP mati",
+  "Sessions expire after 8 hours idle or 24 hours total. Changing your password signs out all other sessions. Restarting the console signs everyone out.":"Sesi berakhir setelah 8 jam diam atau 24 jam total. Ganti kata sandi mengeluarkan semua sesi lain. Restart console mengeluarkan semua orang.",
+  "Look but not change. It can still read any file the runtime user can read.":"Hanya melihat, tidak mengubah. Tetap bisa membaca semua file yang bisa dibaca user runtime.",
+  "No shell cells, but it writes files as the runtime user, so treat it as host access.":"Tanpa sel shell, tapi menulis file sebagai user runtime, jadi anggap setara akses host.",
+  "Everything, including shell commands and updates.":"Semuanya, termasuk perintah shell dan pembaruan.",
+  "Pick cells and runtime tools. Limited tokens get only the read-only tools of hela-mitosis.":"Pilih sel dan tool runtime. Token terbatas hanya mendapat tool baca dari hela-mitosis.",
+  "Installed":"Terpasang",
+  "Latest":"Terbaru",
+  "Profile":"Profil",
+  "Changes":"Perubahan",
+  "Update available":"Ada pembaruan",
+  "Failed":"Gagal",
+  "Restart required · Restart the runtime and reconnect clients.":"Perlu restart · Mulai ulang runtime dan sambungkan ulang klien.",
+  "Name or description":"Nama atau deskripsi",
+  "Screen":"Layar",
+  "Username":"Nama pengguna", "Username (optional)":"Nama pengguna (opsional)",
   "No records":"Belum ada data", "Loading":"Memuat", "Working…":"Memproses…",
 };
 export const lang = () => localStorage.getItem("hela-lang") === "id" ? "id" : "en";
@@ -42,12 +110,11 @@ export function newPage() {
   return state.page.signal;
 }
 
-export async function api(path, { body, method = body === undefined ? "GET" : "POST", background = false } = {}) {
+export async function api(path, { body, method = body === undefined ? "GET" : "POST", background = false, signal = state.page.signal } = {}) {
   const headers = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (method !== "GET" && state.session.csrfToken) headers["X-CSRF-Token"] = state.session.csrfToken;
   if (background) headers["X-Background"] = "1";
-  const { signal } = state.page;
   const response = await fetch(path, { method, headers, credentials:"same-origin",
     body:body === undefined ? undefined : JSON.stringify(body), signal:method === "GET" ? signal : undefined });
   const data = await response.json().catch(() => ({}));
@@ -116,8 +183,9 @@ export function closeModal() {
 export function modal(title, content, { sticky = false } = {}) {
   const element = dialog();
   element.dataset.sticky = sticky ? "1" : "";
+  element.setAttribute("closedby", sticky ? "none" : "closerequest");
   element.innerHTML = `<div class="stack">
-    <div class="split rule"><h2 id="dialog-title">${esc(title)}</h2>
+    <div class="split rule"><h2 id="dialog-title">${esc(t(title))}</h2>
     <button type="button" class="ghost sm" data-close>${t("Close")}</button></div>${notice}${content}</div>`;
   $("[data-close]", element).onclick = () => element.close();
   if (!element.open) element.showModal();
@@ -166,7 +234,7 @@ export function copyButton(button, source) {
 }
 
 export const copyable = (label, value) => `<section class="secret stack"><div class="split">
-  <span class="label">${esc(label)}</span><button type="button" class="ghost sm" data-copy>${t("Copy")}</button></div>
+  <span class="label">${esc(t(label))}</span><button type="button" class="ghost sm" data-copy>${t("Copy")}</button></div>
   ${block(value)}</section>`;
 
 export function wireCopy(root) {

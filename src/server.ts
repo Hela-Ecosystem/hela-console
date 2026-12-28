@@ -114,6 +114,7 @@ export function createConsoleServer(options: ConsoleOptions): ConsoleServer {
           bootstrapRequired: !auth.passwordSet,
           // totpEnabled is public so the login form can ask for the second factor.
           totpEnabled: auth.passwordSet ? auth.totpEnabled : undefined,
+          usernameRequired: auth.usernameRequired,
           csrfToken: session?.csrfToken,
           mcpUrl: session ? options.mcpUrl : undefined,
         });
@@ -129,7 +130,9 @@ export function createConsoleServer(options: ConsoleOptions): ConsoleServer {
         }
         const password = newPasswordField(body.password);
         const enableTotp = body.enableTotp === undefined ? false : booleanField(body.enableTotp, "enableTotp");
-        const totp = auth.setup(password, enableTotp);
+        const username = typeof body.username === "string" ? body.username.trim() : "";
+        if (username.length > 64) throw new HttpError(400, "Username must be at most 64 characters");
+        const totp = auth.setup(password, enableTotp, username);
         auth.limiter.succeed(context.ip);
         const session = startSession(context);
         sendJson(context.res, 200, { ok: true, csrfToken: session.csrfToken, totpEnabled: auth.totpEnabled, totp });
@@ -141,7 +144,7 @@ export function createConsoleServer(options: ConsoleOptions): ConsoleServer {
         if (!auth.passwordSet) throw new HttpError(403, "Setup required", { setupRequired: true });
         assertNotBlocked(context.ip);
         const totp = typeof body.totp === "string" ? body.totp : "";
-        if (!auth.verifyLogin(passwordField(body.password), totp)) {
+        if (!auth.verifyLogin(passwordField(body.password), totp, typeof body.username === "string" ? body.username.trim() : "")) {
           rejectAttempt(context.ip, 401, "Invalid credentials");
         }
         auth.limiter.succeed(context.ip);

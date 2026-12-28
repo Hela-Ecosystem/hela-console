@@ -33,15 +33,17 @@ async function initialize() {
 function signIn() {
   const setup = state.session.bootstrapRequired;
   app.innerHTML = `<section class="auth">
-    <div class="label accent">${setup ? "Archive initialization" : "Secure archive access"}</div>
+    <div class="label accent">${t(setup ? "Archive initialization" : "Secure archive access")}</div>
     <h1>HeLa Console</h1>
     <form>${notice}
-      ${setup ? '<label>Bootstrap token<input class="mono" name="bootstrapToken" type="password" autocomplete="off" required></label>' : ""}
+      ${setup ? `<label>${t("Bootstrap token")}<input class="mono" name="bootstrapToken" type="password" autocomplete="off" required></label>` : ""}
+      ${setup ? `<label>${t("Username (optional)")}<input name="username" autocomplete="username" maxlength="64"></label>`
+        : state.session.usernameRequired ? `<label>${t("Username")}<input name="username" autocomplete="username" maxlength="64" required autofocus></label>` : ""}
       <label>${t("Admin password")}<input type="password" name="password" required
-        ${setup ? 'minlength="12" autocomplete="new-password" placeholder="At least 12 characters"' : 'autocomplete="current-password"'} autofocus></label>
-      ${setup ? '<label class="check"><input type="checkbox" name="enableTotp">Set up TOTP</label>'
+        ${setup ? 'minlength="12" autocomplete="new-password" placeholder="At least 12 characters"' : 'autocomplete="current-password"'} ${state.session.usernameRequired ? "" : "autofocus"}></label>
+      ${setup ? `<label class="check"><input type="checkbox" name="enableTotp">${t("Set up TOTP")}</label>`
         : state.session.totpEnabled ? '<label>TOTP<input class="mono" inputmode="numeric" name="totp" autocomplete="one-time-code" placeholder="000000" pattern="[0-9]{6}" required></label>' : ""}
-      <button class="lg" type="submit">${setup ? "Initialize archive" : "Authorize access"}</button>
+      <button class="lg" type="submit">${t(setup ? "Initialize archive" : "Authorize access")}</button>
     </form></section>`;
   onSubmit($("form", app), async (fields, form) => {
     const body = Object.fromEntries(fields);
@@ -143,10 +145,10 @@ async function openPalette() {
   const input = $("input", palette), list = $("ul", palette);
   const go = hash => () => { if (location.hash === hash) route(); else location.hash = hash; };
   const commands = [
-    ...flat.map(([id, name]) => ({ label:t(name), hint:"Screen", run:go(`#/${id}`) })),
-    { label:t("Create token"), hint:"Action", run:go("#/clients?new=1") },
-    { label:t("Check for updates"), hint:"Action", run:go("#/updates?check=1") },
-    { label:t("Sign out"), hint:"Action", run:() => $("#logout").click() },
+    ...flat.map(([id, name]) => ({ label:t(name), hint:t("Screen"), run:go(`#/${id}`) })),
+    { label:t("Create token"), hint:t("Action"), run:go("#/clients?new=1") },
+    { label:t("Check for updates"), hint:t("Action"), run:go("#/updates?check=1") },
+    { label:t("Sign out"), hint:t("Action"), run:() => $("#logout").click() },
   ];
   let matches = [], selected = 0;
   function select(index) {

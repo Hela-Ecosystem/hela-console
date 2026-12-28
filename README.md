@@ -23,7 +23,7 @@ npm test
 
 ## First run
 
-Without a password, the server prints a bootstrap token to stderr and writes it to `<state-dir>/bootstrap.token`. Enter it on the setup screen to choose a password (12+ characters) and optionally enable TOTP. TOTP takes effect only after you enter a code from the authenticator.
+Without a password, the server prints a bootstrap token to stderr and writes it to `<state-dir>/bootstrap.token`. Enter it on the setup screen to choose a password (12+ characters) and optionally enable TOTP. A username is optional; when set, login requires it. TOTP takes effect only after you enter a code from the authenticator.
 
 Read-only tokens, cell start and accurate write badges need a HeLa Runtime newer than 1.6.3.
 

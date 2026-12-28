@@ -14,6 +14,7 @@
 - Background polling no longer keeps a session alive forever. CI ran on a branch that does not exist.
 
 ### Added
+- Optional admin username.
 - `HELA_CONSOLE_MCP_URL`, `GET /healthz`.
 
 ## [0.1.0] - 2026-12-20

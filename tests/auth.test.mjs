@@ -120,3 +120,13 @@ test("password change, TOTP settings and logout", async (t) => {
   assert.match(logout.headers["set-cookie"][0], /^hela_sid=;.*Max-Age=0/);
   assert.equal((await app.call("GET", "/api/admin/v1/status", { session })).status, 401);
 });
+
+test("a username set at first run is required at login", async (t) => {
+  const app = await startConsole(t);
+  await app.setup({ username: "suadmin" });
+  assert.equal((await app.call("GET", "/api/auth/session")).json.usernameRequired, true);
+  const login = (username) => app.call("POST", "/api/auth/login", { body: { username, password: PASSWORD } });
+  assert.equal((await login(undefined)).status, 401);
+  assert.equal((await login("someone")).status, 401);
+  assert.equal((await login("suadmin")).status, 200);
+});

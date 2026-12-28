@@ -18,6 +18,8 @@ const STRIKE_MEMORY_MS = 60 * 60 * 1000;
 const SWEEP_MS = 60 * 1000;
 
 interface ConsoleState {
+  /** Optional; login asks for it only when set. */
+  username?: string;
   passwordHash?: string;
   totpSecret?: string;
   totpEnabled: boolean;
@@ -144,6 +146,10 @@ export class Auth {
     return Boolean(this.state.passwordHash);
   }
 
+  get usernameRequired(): boolean {
+    return Boolean(this.state.username);
+  }
+
   get totpEnabled(): boolean {
     return this.state.totpEnabled;
   }
@@ -156,7 +162,8 @@ export class Auth {
     return this.bootstrapToken !== undefined && safeEqual(token, this.bootstrapToken);
   }
 
-  setup(password: string, enableTotp: boolean): TotpEnrollment | undefined {
+  setup(password: string, enableTotp: boolean, username = ""): TotpEnrollment | undefined {
+    if (username) this.state.username = username;
     this.state.passwordHash = hashPassword(password);
     this.save();
     this.bootstrapToken = undefined;
@@ -169,8 +176,9 @@ export class Auth {
   }
 
   /** Checks both factors; a TOTP time step is accepted only once. */
-  verifyLogin(password: string, totp: string): boolean {
-    const passwordValid = this.verifyPassword(password);
+  verifyLogin(password: string, totp: string, username = ""): boolean {
+    const userValid = !this.state.username || safeEqual(username, this.state.username);
+    const passwordValid = this.verifyPassword(password) && userValid;
     if (!this.state.totpEnabled) return passwordValid;
     const step = this.state.totpSecret ? matchTotp(this.state.totpSecret, totp) : null;
     if (!passwordValid || step === null || step <= this.lastTotpStep) return false;
