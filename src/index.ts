@@ -28,7 +28,11 @@ function main(): void {
     env.HELA_ADMIN_TOKEN_FILE ||
     join(runtimeStateDir || join(homedir(), ".local/state/hela-runtime"), "admin.token");
 
+  const mcpUrl = env.HELA_CONSOLE_MCP_URL || undefined;
+  if (mcpUrl && !/^https?:$/.test(new URL(mcpUrl).protocol)) throw new Error("HELA_CONSOLE_MCP_URL must use http or https");
+
   const { server, close } = createConsoleServer({
+    mcpUrl,
     stateDir,
     admin: { url: env.HELA_ADMIN_URL || "http://127.0.0.1:8091", token: env.HELA_ADMIN_TOKEN, tokenFile },
     cookieSecure: env.HELA_CONSOLE_COOKIE_SECURE === "1",

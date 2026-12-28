@@ -15,7 +15,9 @@ export interface ConsoleOptions {
   stateDir: string;
   admin: AdminClientOptions;
   cookieSecure?: boolean;
-  /** Trust the first X-Forwarded-For hop for login rate limiting (set only behind a reverse proxy). */
+  /** Public MCP endpoint shown in client snippets; the console itself does not serve /mcp. */
+  mcpUrl?: string;
+  /** Trust the last X-Forwarded-For hop for login rate limiting (set only behind a reverse proxy). */
   trustProxy?: boolean;
   publicDir?: string;
   announce?: (line: string) => void;
@@ -72,7 +74,7 @@ export function createConsoleServer(options: ConsoleOptions): ConsoleServer {
 
   const requireSession = ({ req, ip }: Context): Session => {
     if (req.method !== "GET") assertNotBlocked(ip);
-    const session = auth.getSession(sessionId(req));
+    const session = auth.getSession(sessionId(req), req.headers["x-background"] !== "1");
     if (!session) throw new HttpError(401, "Unauthorized");
     if (req.method !== "GET") {
       const header = req.headers["x-csrf-token"];
@@ -112,7 +114,9 @@ export function createConsoleServer(options: ConsoleOptions): ConsoleServer {
           bootstrapRequired: !auth.passwordSet,
           // totpEnabled is public so the login form can ask for the second factor.
           totpEnabled: auth.passwordSet ? auth.totpEnabled : undefined,
+          usernameRequired: auth.usernameRequired,
           csrfToken: session?.csrfToken,
+          mcpUrl: session ? options.mcpUrl : undefined,
         });
       },
     },
@@ -126,7 +130,9 @@ export function createConsoleServer(options: ConsoleOptions): ConsoleServer {
         }
         const password = newPasswordField(body.password);
         const enableTotp = body.enableTotp === undefined ? false : booleanField(body.enableTotp, "enableTotp");
-        const totp = auth.setup(password, enableTotp);
+        const username = typeof body.username === "string" ? body.username.trim() : "";
+        if (username.length > 64) throw new HttpError(400, "Username must be at most 64 characters");
+        const totp = auth.setup(password, enableTotp, username);
         auth.limiter.succeed(context.ip);
         const session = startSession(context);
         sendJson(context.res, 200, { ok: true, csrfToken: session.csrfToken, totpEnabled: auth.totpEnabled, totp });
@@ -138,7 +144,7 @@ export function createConsoleServer(options: ConsoleOptions): ConsoleServer {
         if (!auth.passwordSet) throw new HttpError(403, "Setup required", { setupRequired: true });
         assertNotBlocked(context.ip);
         const totp = typeof body.totp === "string" ? body.totp : "";
-        if (!auth.verifyLogin(passwordField(body.password), totp)) {
+        if (!auth.verifyLogin(passwordField(body.password), totp, typeof body.username === "string" ? body.username.trim() : "")) {
           rejectAttempt(context.ip, 401, "Invalid credentials");
         }
         auth.limiter.succeed(context.ip);
@@ -176,6 +182,20 @@ export function createConsoleServer(options: ConsoleOptions): ConsoleServer {
         sendJson(context.res, 200, { ok: true, totpEnabled: auth.totpEnabled, totp });
       },
     },
+    "/api/settings/totp/confirm": {
+      POST: async (context) => {
+        requireSession(context);
+        const body = await readJsonObject(context.req);
+        requireSession(context);
+        if (!auth.confirmTotp(typeof body.code === "string" ? body.code : "")) {
+          rejectAttempt(context.ip, 400, "Invalid code");
+        }
+        sendJson(context.res, 200, { ok: true, totpEnabled: auth.totpEnabled });
+      },
+    },
+    "/healthz": {
+      GET: ({ res }) => sendJson(res, 200, { ok: true }),
+    },
   };
 
   const proxyAdmin = async (context: Context, path: string, query: string): Promise<void> => {
@@ -197,7 +217,7 @@ export function createConsoleServer(options: ConsoleOptions): ConsoleServer {
     const method = req.method ?? "GET";
 
     if (path.startsWith(ADMIN_PREFIX)) return proxyAdmin(context, path, query);
-    if (path === "/api" || path.startsWith("/api/")) {
+    if (path === "/api" || path === "/healthz" || path.startsWith("/api/")) {
       if (!Object.hasOwn(routes, path)) throw new HttpError(404, "Not found");
       if (!Object.hasOwn(routes[path], method)) {
         throw new HttpError(405, "Method not allowed", {}, { Allow: Object.keys(routes[path]).join(", ") });
@@ -211,7 +231,7 @@ export function createConsoleServer(options: ConsoleOptions): ConsoleServer {
   const server = createServer((req, res) => {
     applySecurityHeaders(res);
     const forwarded = options.trustProxy && typeof req.headers["x-forwarded-for"] === "string"
-      ? req.headers["x-forwarded-for"].split(",")[0].trim().slice(0, 64)
+      ? req.headers["x-forwarded-for"].split(",").at(-1)!.trim().slice(0, 64)
       : "";
     const context = { req, res, ip: forwarded || req.socket.remoteAddress || "unknown" };
     handle(context).catch((error: unknown) => {

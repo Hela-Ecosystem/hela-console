@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { get } from "node:http";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { ADMIN_TOKEN, startConsole } from "./helpers.mjs";
 
@@ -107,5 +108,33 @@ test("static files, unknown routes, traversal, method and size limits", async (t
     const response = await app.call("POST", path, options);
     assert.deepEqual([response.status, response.json], [413, { ok: false, error: "Request body too large" }]);
     assertSecurityHeaders(response);
+  }
+});
+
+test("rotating X-Forwarded-For entries does not escape the login limiter behind a proxy", async (t) => {
+  const app = await startConsole(t, { trustProxy: true });
+  await app.setup();
+  const statuses = [];
+  for (let i = 0; i < 7; i++) {
+    const response = await app.call("POST", "/api/auth/login", {
+      body: { password: "wrong password!" },
+      headers: { "x-forwarded-for": `10.0.0.${i}, 192.0.2.9` },
+    });
+    statuses.push(response.status);
+  }
+  assert.deepEqual(statuses, [401, 401, 401, 401, 401, 429, 429]);
+});
+
+test("health probe, MCP URL only for signed-in users, and every UI module is served", async (t) => {
+  const app = await startConsole(t, {
+    mcpUrl: "https://mcp.example/mcp",
+    publicDir: fileURLToPath(new URL("../public/", import.meta.url)),
+  });
+  assert.deepEqual((await app.call("GET", "/healthz")).json, { ok: true });
+  assert.equal((await app.call("GET", "/api/auth/session")).json.mcpUrl, undefined);
+  const { session } = await app.setup();
+  assert.equal((await app.call("GET", "/api/auth/session", { session })).json.mcpUrl, "https://mcp.example/mcp");
+  for (const path of ["/", "/styles.css", "/app.js", "/ui.js", "/views.js", "/qr.js"]) {
+    assert.equal((await app.call("GET", path)).status, 200, path);
   }
 });

@@ -1,6 +1,6 @@
 {
   "name": "hela-console",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Web console server for HeLa Runtime: authentication and admin API proxy.",
   "license": "MIT",
   "type": "module",

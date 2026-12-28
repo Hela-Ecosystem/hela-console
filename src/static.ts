@@ -17,6 +17,9 @@ const ROOT_FILES: Record<string, string> = {
   "/": "index.html",
   "/styles.css": "styles.css",
   "/app.js": "app.js",
+  "/views.js": "views.js",
+  "/ui.js": "ui.js",
+  "/qr.js": "qr.js",
 };
 
 const NESTED_FILE = /^\/(?:fonts\/[A-Za-z0-9_-][A-Za-z0-9_.-]*\.woff2|assets\/[A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:svg|png|ico))$/;
