@@ -33,7 +33,7 @@ async function initialize() {
 function signIn() {
   const setup = state.session.bootstrapRequired;
   app.innerHTML = `<section class="auth">
-    <div class="label accent">${t(setup ? "Archive initialization" : "Secure archive access")}</div>
+    <div class="label accent">${t(setup ? "First-run setup" : "Secure access")}</div>
     <h1>HeLa Console</h1>
     <form>${notice}
       ${setup ? `<label>${t("Bootstrap token")}<input class="mono" name="bootstrapToken" type="password" autocomplete="off" required></label>` : ""}
@@ -43,7 +43,7 @@ function signIn() {
         ${setup ? 'minlength="12" autocomplete="new-password" placeholder="At least 12 characters"' : 'autocomplete="current-password"'} ${state.session.usernameRequired ? "" : "autofocus"}></label>
       ${setup ? `<label class="check"><input type="checkbox" name="enableTotp">${t("Set up TOTP")}</label>`
         : state.session.totpEnabled ? '<label>TOTP<input class="mono" inputmode="numeric" name="totp" autocomplete="one-time-code" placeholder="000000" pattern="[0-9]{6}" required></label>' : ""}
-      <button class="lg" type="submit">${t(setup ? "Initialize archive" : "Authorize access")}</button>
+      <button class="lg" type="submit">${t(setup ? "Create admin" : "Sign in")}</button>
     </form></section>`;
   onSubmit($("form", app), async (fields, form) => {
     const body = Object.fromEntries(fields);
@@ -81,7 +81,7 @@ function shell() {
           <button type="button" class="ghost sm" id="search">${t("Search")} <kbd>Ctrl K</kbd></button>
           <button type="button" class="ghost sm" id="logout">${t("Sign out")}</button></div></header>
       ${notice}<div id="view"></div>
-      <footer><span>HeLa / Runtime archive</span><span id="sync"></span></footer></div>`;
+      <footer><span>HeLa Console</span><span id="sync"></span></footer></div>`;
   $("#logout").onclick = signOut;
   $("#search").onclick = openPalette;
   $$("[data-lang]").forEach(button => {

@@ -61,11 +61,11 @@ const ID = {
   "Invocation cancelled":"Pemanggilan dibatalkan",
   "Install the latest verified snapshot. A restart may interrupt runtime calls.":"Pasang snapshot terverifikasi terbaru. Restart bisa memutus panggilan yang berjalan.",
   "Authentication is off on this runtime: anyone who reaches /mcp can use it, and tokens or revocation have no effect.":"Autentikasi mati di runtime ini: siapa pun yang menjangkau /mcp bisa memakainya, dan token atau pencabutan tidak berpengaruh.",
-  "Secure archive access":"Akses arsip aman",
-  "Archive initialization":"Inisialisasi arsip",
+  "Secure access":"Akses aman",
+  "First-run setup":"Penyiapan awal",
   "Bootstrap token":"Token bootstrap",
   "Authorize access":"Masuk",
-  "Initialize archive":"Inisialisasi",
+  "Create admin":"Buat admin",
   "Set up TOTP":"Siapkan TOTP",
   "Authenticator setup":"Pemasangan autentikator",
   "Scan the code, then enter the 6 digits it shows. TOTP stays off until then.":"Pindai kodenya, lalu masukkan 6 digit yang muncul. TOTP belum aktif sebelum itu.",
@@ -90,7 +90,7 @@ const ID = {
   "Name or description":"Nama atau deskripsi",
   "Screen":"Layar",
   "Username":"Nama pengguna", "Username (optional)":"Nama pengguna (opsional)",
-  "No records":"Belum ada data", "Loading":"Memuat", "Working…":"Memproses…",
+  "Sign in":"Masuk", "No records":"Belum ada data", "Loading":"Memuat", "Working…":"Memproses…",
 };
 export const lang = () => localStorage.getItem("hela-lang") === "id" ? "id" : "en";
 export const t = text => lang() === "id" ? ID[text] ?? text : text;
